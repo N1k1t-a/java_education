@@ -19,6 +19,7 @@
 *.nar
 *.ear
 *.zip
+!coursework/article_catalog_specification.zip
 *.tar.gz
 *.rar
 

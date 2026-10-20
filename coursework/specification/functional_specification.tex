@@ -1,0 +1,289 @@
+% !TeX program = xelatex
+% Кодировка: UTF-8. Сборка: xelatex functional_specification.tex
+% Альтернатива: tectonic functional_specification.tex
+% Все эскизы нарисованы средствами TikZ: внешние изображения не требуются.
+\documentclass[14pt,a4paper]{extarticle}
+
+\usepackage{fontspec}
+\defaultfontfeatures{Ligatures=TeX}
+\usepackage{polyglossia}
+\setdefaultlanguage{russian}
+\setotherlanguage{english}
+\IfFontExistsTF{Times New Roman}{%
+  \setmainfont{Times New Roman}
+  \newfontfamily\cyrillicfont{Times New Roman}[Script=Cyrillic]
+}{%
+  \setmainfont{FreeSerif}
+  \newfontfamily\cyrillicfont{FreeSerif}[Script=Cyrillic]
+}
+\IfFontExistsTF{Arial}{%
+  \setsansfont{Arial}
+  \newfontfamily\cyrillicfontsf{Arial}[Script=Cyrillic]
+}{%
+  \setsansfont{FreeSans}
+  \newfontfamily\cyrillicfontsf{FreeSans}[Script=Cyrillic]
+}
+
+\usepackage[a4paper,top=23mm,bottom=22mm,left=30mm,right=20mm]{geometry}
+\usepackage{setspace}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{caption}
+\usepackage{hyperref}
+\hypersetup{
+  unicode=true,
+  hidelinks,
+  pdftitle={Функциональная спецификация. Web-каталог статей},
+  pdfsubject={Функциональная спецификация курсовой работы}
+}
+
+\setstretch{1.12}
+\setlength{\parindent}{1.25cm}
+\setlength{\parskip}{3pt}
+\setlist{leftmargin=1.1cm,itemsep=2pt,parsep=0pt,topsep=3pt}
+\captionsetup{font=small,justification=centering,labelsep=endash,skip=5pt,hypcap=false}
+\pagestyle{plain}
+\raggedbottom
+\clubpenalty=10000
+\widowpenalty=10000
+\emergencystretch=2em
+
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{0pt}%
+  {8pt plus 2pt minus 1pt}{4pt}{\normalfont\normalsize\bfseries}}
+\makeatother
+
+\definecolor{SpecBlue}{HTML}{285D8F}
+\definecolor{SpecPale}{HTML}{EDF3F8}
+\definecolor{SpecLine}{HTML}{9AA6B2}
+\definecolor{SpecMuted}{HTML}{586675}
+
+% Элементы эскизов. Координаты и размеры заданы в миллиметрах.
+\newenvironment{screen}[2][158]{%
+  \def\screenwidth{#1}%
+  \par\noindent\begin{tikzpicture}[
+    x=1mm,y=-1mm,line width=0.45pt,
+    font=\sffamily\fontsize{10}{12}\selectfont]
+  \path[use as bounding box] (0,0) rectangle (\screenwidth,#2);
+  \draw[SpecLine,fill=white] (0,0) rectangle (\screenwidth,#2);
+}{\end{tikzpicture}\par}
+
+\newcommand{\UItext}[4]{%
+  \node[anchor=north west,inner sep=0pt,align=left,text width=#3mm]
+    at (#1,#2) {#4};}
+\newcommand{\UIheader}[1]{%
+  \fill[SpecPale] (0,0) rectangle (\screenwidth,12);
+  \pgfmathsetmacro{\headertextwidth}{\screenwidth-10}%
+  \UItext{5}{3}{\headertextwidth}{\textbf{Каталог статей}\hfill #1}}
+\newcommand{\UIinput}[4]{%
+  \draw[SpecLine,rounded corners=1mm,fill=white]
+    (#1,#2) rectangle ++(#3,8);
+  \node[anchor=west,inner sep=0pt,text=SpecMuted]
+    at ({#1+2},{#2+4}) {#4};}
+\newcommand{\UIbutton}[4]{%
+  \draw[SpecBlue,fill=SpecBlue,rounded corners=1mm]
+    (#1,#2) rectangle ++(#3,8);
+  \node[inner sep=0pt,text=white]
+    at ({#1+#3/2},{#2+4}) {#4};}
+\newcommand{\UIoutline}[4]{%
+  \draw[SpecLine,fill=white,rounded corners=1mm]
+    (#1,#2) rectangle ++(#3,8);
+  \node[inner sep=0pt,text=SpecBlue]
+    at ({#1+#3/2},{#2+4}) {#4};}
+\newcommand{\UIbox}[4]{%
+  \draw[SpecLine,rounded corners=1mm]
+    (#1,#2) rectangle ++(#3,#4);}
+\newcommand{\screencaption}[1]{\captionof{figure}{#1}}
+
+\begin{document}
+
+\begin{center}
+  {\fontsize{17}{21}\selectfont\bfseries Функциональная спецификация\par}
+  \vspace{2mm}
+  Курсовая работа: «Web-каталог статей»
+\end{center}
+
+\section{Описание программы}
+
+Программа представляет собой веб-приложение для хранения и поиска статей.
+Зарегистрированный пользователь ведёт личный каталог: загружает PDF-файлы
+и заполняет библиографические данные~— название, авторов, тему, ключевые
+слова и год публикации. Работа осуществляется через браузер; доступ
+к статьям имеет только их владелец.
+
+Приложение реализуется на Java-сервлетах по схеме MVC. Сведения
+о пользователях и статьях хранятся в текстовых файлах, PDF~— в отдельном
+каталоге сервера. Аутентификация использует серверную сессию
+с идентификатором в cookies. Данные сохраняются между запусками.
+
+Код разделяется на пакеты, соответствует Java Coding Convention
+и размещается на GitHub. Maven выполняет компиляцию, запуск JUnit-тестов
+модели, упаковку приложения в WAR и тестов в отдельный архив,
+очистку результатов сборки.
+
+\section{Список возможностей}
+
+\begin{enumerate}
+  \item Регистрация с уникальным логином, вход по логину и паролю, выход.
+  \item Добавление статьи: заполнение библиографических данных и загрузка PDF.
+  \item Просмотр личного каталога по 10 статей на странице.
+  \item Просмотр карточки со всеми данными статьи и именем PDF-файла.
+  \item Редактирование библиографических данных с сохранением PDF.
+  \item Скачивание PDF-файла из карточки статьи.
+  \item Удаление библиографической записи и PDF после подтверждения.
+  \item Поиск по автору, теме и ключевым словам, в том числе одновременно
+    по нескольким условиям.
+  \item Сортировка каталога и результатов поиска по названию или году
+    публикации в обоих направлениях.
+\end{enumerate}
+
+\begin{samepage}
+Все поля статьи обязательны; год указывается положительным целым числом,
+ключевые слова и фразы~— через запятую. Поиск по автору и теме находит
+фрагмент текста, по ключевым словам~— полное совпадение каждого введённого
+элемента; регистр букв не учитывается. Все заполненные условия действуют
+одновременно, пустые поля не ограничивают поиск. По умолчанию статьи
+упорядочены по названию в алфавитном порядке. Поиск и сортировка выполняются до разбиения
+на страницы; выбранные условия сохраняются при переходах.\par
+\end{samepage}
+
+\section{Инструкция пользователя}
+
+\textbf{Начало работы.} Откройте приложение в браузере. Если учётной
+записи ещё нет, нажмите «Регистрация», укажите логин и дважды введите
+пароль. После регистрации войдите в систему~— откроется личный каталог.
+Для завершения работы нажмите «Выйти».
+
+\textbf{Добавление статьи.} Нажмите «Добавить статью», заполните
+библиографические данные, выберите PDF и нажмите «Сохранить».
+Статья появится в каталоге. При неверном заполнении приложение
+покажет сообщение об ошибке. «Отмена» возвращает в каталог без сохранения.
+
+\textbf{Каталог и поиск.} Переключайте страницы кнопками «Назад»
+и «Вперёд». Для поиска заполните одно или несколько полей, выберите
+сортировку и нажмите «Найти». Кнопка «Сбросить» возвращает полный
+каталог и исходный порядок записей. Если подходящих статей нет,
+отображается соответствующее сообщение. Нажатие на название открывает
+карточку статьи.
+
+\textbf{Карточка статьи.} Нажмите «Скачать PDF»,
+чтобы сохранить файл на компьютере. Кнопка «Редактировать» открывает
+форму с текущими библиографическими данными. Измените их и нажмите
+«Сохранить изменения»; «Отмена» возвращает в карточку без правок.
+Прикреплённый PDF сохраняется.
+
+\textbf{Удаление статьи.} Нажмите «Удалить» в карточке и подтвердите
+действие. Запись и PDF будут удалены, после чего откроется каталог.
+Кнопка «Отмена» позволяет вернуться к статье.
+
+\clearpage
+\section{Эскизы интерфейса}
+
+Ниже приведены эскизы основных экранов разрабатываемого приложения.
+
+\vspace{2mm}
+\noindent\begin{minipage}[t]{0.475\textwidth}
+\begin{screen}[75]{68}
+  \UIheader{Вход}
+  \UItext{5}{18}{22}{Логин}
+  \UIinput{28}{15}{42}{nikita}
+  \UItext{5}{31}{22}{Пароль}
+  \UIinput{28}{28}{42}{********}
+  \UIbutton{5}{44}{28}{Войти}
+  \UItext{37}{47}{34}{\textcolor{SpecBlue}{Регистрация}}
+\end{screen}
+\screencaption{Вход}\label{fig:login}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.475\textwidth}
+\begin{screen}[75]{68}
+  \UIheader{Регистрация}
+  \UItext{5}{18}{22}{Логин}
+  \UIinput{28}{15}{42}{nikita}
+  \UItext{5}{31}{22}{Пароль}
+  \UIinput{28}{28}{42}{********}
+  \UItext{5}{44}{22}{Повтор}
+  \UIinput{28}{41}{42}{********}
+  \UIbutton{5}{53}{65}{Создать учётную запись}
+  \UItext{5}{63}{65}{\fontsize{9}{11}\selectfont\textcolor{SpecBlue}{Ко входу}}
+\end{screen}
+\screencaption{Регистрация}\label{fig:register}
+\end{minipage}
+
+\vspace{4mm}
+\noindent\begin{minipage}{\textwidth}
+\begin{screen}{132}
+  \UIheader{nikita\quad Выйти}
+  \UItext{6}{18}{90}{\textbf{Мои статьи}}
+  \UIbutton{103}{15}{49}{Добавить статью}
+  \UIbox{6}{28}{146}{49}
+  \UItext{10}{33}{20}{Автор}
+  \UIinput{31}{30}{45}{Иванов}
+  \UItext{81}{33}{16}{Тема}
+  \UIinput{99}{30}{49}{Java}
+  \UItext{10}{45}{42}{Ключевые слова}
+  \UIinput{53}{42}{95}{потоки}
+  \UItext{10}{57}{35}{Сортировка}
+  \UIinput{47}{54}{101}{Название: А–Я\hspace{12mm}$\downarrow$}
+  \UIbutton{10}{65}{31}{Найти}
+  \UIoutline{46}{65}{35}{Сбросить}
+  \UItext{87}{67}{59}{\fontsize{9}{11}\selectfont Все условия одновременно}
+  \UItext{7}{82}{140}{Найдено статей: 12\quad Страница 1 из 2}
+  \UIbox{6}{91}{146}{27}
+  \UItext{10}{95}{137}{\textbf{\textcolor{SpecBlue}{Основы многопоточности в Java}}}
+  \UItext{10}{103}{137}{Авторы: Иванов И.~И., Петров П.~П.}
+  \UItext{10}{111}{137}{Тема: Java\hfill Год: 2024}
+  \UItext{7}{123}{140}{\textcolor{SpecMuted}{Назад}\qquad
+    \textbf{1}\quad\textcolor{SpecBlue}{2}\qquad
+    \textcolor{SpecBlue}{Вперёд}}
+\end{screen}
+\screencaption{Каталог: поиск, сортировка и переход между страницами (фрагмент списка)}
+\label{fig:catalog}
+\end{minipage}
+
+\clearpage
+\noindent\begin{minipage}{\textwidth}
+\begin{screen}{125}
+  \UIheader{nikita\quad Выйти}
+  \UItext{7}{18}{140}{\textbf{Добавление статьи}}
+  \UItext{7}{31}{33}{Название}
+  \UIinput{43}{28}{108}{Основы многопоточности в Java}
+  \UItext{7}{43}{33}{Авторы}
+  \UIinput{43}{40}{108}{Иванов И.~И., Петров П.~П.}
+  \UItext{7}{55}{33}{Тема}
+  \UIinput{43}{52}{108}{Java}
+  \UItext{7}{67}{33}{Ключевые слова}
+  \UIinput{43}{64}{108}{Java, потоки}
+  \UItext{43}{74}{108}{\fontsize{9}{11}\selectfont Слова или фразы через запятую}
+  \UItext{7}{86}{33}{Год публикации}
+  \UIinput{43}{83}{44}{2024}
+  \UItext{7}{98}{33}{PDF-файл}
+  \UIoutline{43}{95}{42}{Выбрать PDF}
+  \UItext{90}{98}{61}{threads.pdf}
+  \UIbutton{43}{110}{43}{Сохранить}
+  \UIoutline{92}{110}{37}{Отмена}
+\end{screen}
+\screencaption{Форма статьи; при редактировании используются те же библиографические поля}
+\label{fig:form}
+\end{minipage}
+
+\vspace{4mm}
+\noindent\begin{minipage}{\textwidth}
+\begin{screen}{92}
+  \UIheader{nikita\quad Выйти}
+  \UItext{7}{18}{144}{\textbf{Основы многопоточности в Java}}
+  \UItext{7}{30}{144}{\textbf{Авторы:} Иванов И.~И., Петров П.~П.}
+  \UItext{7}{40}{144}{\textbf{Тема:} Java}
+  \UItext{7}{50}{144}{\textbf{Ключевые слова:} Java, потоки}
+  \UItext{7}{60}{65}{\textbf{Год публикации:} 2024}
+  \UItext{82}{60}{69}{\textbf{PDF:} threads.pdf}
+  \UIbutton{7}{71}{42}{Скачать PDF}
+  \UIoutline{54}{71}{51}{Редактировать}
+  \UIoutline{110}{71}{41}{Удалить}
+  \UItext{7}{84}{140}{\fontsize{9}{11}\selectfont\textcolor{SpecBlue}{К каталогу}}
+\end{screen}
+\screencaption{Карточка статьи: скачивание, редактирование и удаление}
+\label{fig:article}
+\end{minipage}
+
+\end{document}

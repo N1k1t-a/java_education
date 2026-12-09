@@ -1,1 +1,7 @@
 /target/
+.DS_Store
+/report/*.aux
+/report/*.log
+/report/*.out
+/report/*.toc
+!/report/report-source.zip

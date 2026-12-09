@@ -1,0 +1,154 @@
+% !TeX program = xelatex
+\documentclass[a4paper,14pt]{extarticle}
+
+\usepackage[left=30mm,right=15mm,top=20mm,bottom=20mm,footskip=30bp]{geometry}
+\usepackage{fontspec}
+\usepackage{polyglossia}
+\setdefaultlanguage[indentfirst=false]{russian}
+\setotherlanguage{english}
+\IfFontExistsTF{Times New Roman}
+  {\setmainfont{Times New Roman}}
+  {\setmainfont{FreeSerif}}
+\defaultfontfeatures[DejaVuSansMono]{
+  Extension=.ttf, Scale=MatchLowercase,
+  BoldFont=*-Bold, ItalicFont=*-Oblique, BoldItalicFont=*-BoldOblique}
+\setmonofont{DejaVuSansMono}
+\newfontfamily\cyrillicfonttt{DejaVuSansMono}
+\usepackage{graphicx,float}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc}
+\usepackage{array,booktabs,tabularx}
+\usepackage{enumitem,titlesec,tocloft,caption,placeins}
+\usepackage[hyphens]{url}
+\usepackage[unicode,hidelinks]{hyperref}
+\hypersetup{
+    pdftitle={Web-каталог статей. Отчёт к курсовой работе},
+    pdfauthor={Телегин Никита Александрович}
+}
+
+\makeatletter
+\renewcommand\normalsize{%
+    \@setfontsize\normalsize{14bp}{21.25bp}%
+    \abovedisplayskip=12bp plus 3bp minus 4bp%
+    \belowdisplayskip=\abovedisplayskip%
+    \abovedisplayshortskip=0bp plus 3bp%
+    \belowdisplayshortskip=7bp plus 3bp minus 4bp}
+\let\reportplainstyle\ps@plain
+\renewcommand{\ps@plain}{%
+    \reportplainstyle
+    \def\@oddfoot{\normalfont\hfil\thepage\hspace{7bp}\hfil}%
+    \let\@evenfoot\@oddfoot}
+\setlength{\@fptop}{0pt}
+\makeatother
+\normalsize
+\setlength{\parindent}{12.5mm}
+\setlength{\parskip}{0pt}
+\setlength{\emergencystretch}{14bp}
+\setlength{\textfloatsep}{16bp plus 3bp minus 4bp}
+\setlength{\intextsep}{14bp plus 3bp minus 4bp}
+\raggedbottom
+\setlist[itemize]{leftmargin=12.5mm,labelsep=4bp,itemsep=3bp,topsep=4bp}
+\setlist[enumerate]{leftmargin=12.5mm,itemsep=3bp,topsep=4bp}
+
+\titleformat{\section}{\normalfont\bfseries\fontsize{21bp}{26bp}\selectfont}
+  {\makebox[31bp][l]{\thesection}}{0pt}{}
+\titleformat{\subsection}{\normalfont\bfseries\fontsize{17bp}{22bp}\selectfont}
+  {\makebox[39bp][l]{\thesubsection}}{0pt}{}
+\titlespacing*{\section}{0pt}{20bp plus 3bp minus 3bp}{17bp}
+\titlespacing*{\subsection}{0pt}{16bp plus 2bp minus 2bp}{10bp}
+\renewcommand{\contentsname}{Содержание}
+\renewcommand{\cfttoctitlefont}{\normalfont\bfseries\fontsize{21bp}{26bp}\selectfont}
+\setlength{\cftbeforetoctitleskip}{-1bp}
+\setlength{\cftaftertoctitleskip}{6.5bp}
+\setlength{\cftbeforesecskip}{12bp}
+\setlength{\cftsecnumwidth}{21.5bp}
+\setlength{\cftsubsecindent}{21.5bp}
+\setlength{\cftsubsecnumwidth}{33.1bp}
+\renewcommand{\cftsecleader}{\hfill}
+\DeclareCaptionFont{reportcaption}{\fontsize{12bp}{15bp}\selectfont}
+\DeclareCaptionLabelSeparator{reportdash}{\space---\space}
+\captionsetup{font=reportcaption,labelfont=normalfont,labelsep=reportdash,justification=centering}
+\captionsetup[figure]{name=Рисунок,position=bottom,skip=8bp}
+\captionsetup[table]{name=Таблица,position=top,skip=6bp}
+
+\newcommand{\covertype}[2]{{\fontsize{#1bp}{#1bp}\selectfont #2}}
+\newcommand{\covertext}[3]{\node[anchor=base,inner sep=0pt] at (#1,#2) {#3};}
+\newcommand{\coverleft}[3]{\node[anchor=base west,inner sep=0pt] at (#1,#2) {#3};}
+\DeclareRobustCommand{\reportcode}[1]{{\fontsize{11.5bp}{15bp}\selectfont\texttt{#1}}}
+\newcommand{\reportshot}[3]{%
+    \begin{figure}[H]
+    \centering
+    \includegraphics[width=142.3mm,height=185mm,keepaspectratio]{screenshots/#1.png}
+    \caption{#2}\label{#3}
+    \end{figure}}
+
+\begin{document}
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+\thispagestyle{empty}
+\null
+\begin{tikzpicture}[remember picture,overlay,x=1bp,y=-1bp]
+\begin{scope}[shift={(current page.north west)}]
+\covertext{319}{69.7}{МИНИСТЕРСТВО НАУКИ И ВЫСШЕГО ОБРАЗОВАНИЯ РОССИЙСКОЙ}
+\covertext{319}{91.0}{ФЕДЕРАЦИИ}
+\covertext{319}{112.2}{\resizebox{461.7bp}{\height}{ФЕДЕРАЛЬНОЕ ГОСУДАРСТВЕННОЕ АВТОНОМНОЕ ОБРАЗОВАТЕЛЬНОЕ УЧРЕЖДЕНИЕ}}
+\covertext{319}{133.5}{ВЫСШЕГО ОБРАЗОВАНИЯ}
+\covertext{319}{154.7}{«САНКТ-ПЕТЕРБУРГСКИЙ ГОСУДАРСТВЕННЫЙ УНИВЕРСИТЕТ}
+\covertext{319}{176.0}{АЭРОКОСМИЧЕСКОГО ПРИБОРОСТРОЕНИЯ»}
+\covertext{319}{202.0}{КАФЕДРА 25}
+
+\coverleft{120.5}{265.8}{РУКОВОДИТЕЛЬ}
+\draw[line width=0.5bp] (102.5,283.5) rectangle (535,318);
+\draw[line width=0.5bp] (102.5,301) -- (535,301)
+    (304.5,283.5) -- (304.5,318) (400,283.5) -- (400,318);
+\covertext{203.5}{295.8}{Доцент, канд. техн. наук}
+\covertext{467.5}{295.8}{Линский Е.\,М.}
+\covertext{203.5}{313.0}{должность, уч. степень, звание}
+\covertext{352.25}{313.0}{подпись, дата}
+\covertext{467.5}{313.0}{инициалы, фамилия}
+
+\draw[line width=0.5bp] (140,380.5) rectangle (497.5,505.5);
+\covertext{319}{396.8}{\covertype{21}{ОТЧЕТ}}
+\covertext{319}{418.5}{\covertype{21}{К КУРСОВОЙ РАБОТЕ}}
+\covertext{319}{459.2}{\covertype{21}{«WEB-КАТАЛОГ СТАТЕЙ»}}
+\covertext{316.5}{499.8}{по дисциплине: Технологии программирования}
+
+\coverleft{120.5}{589.4}{РАБОТУ ВЫПОЛНИЛ}
+\draw[line width=0.5bp] (119,604.5) rectangle (519,639.5);
+\draw[line width=0.5bp] (119,622) -- (519,622)
+    (233.5,604.5) -- (233.5,639.5)
+    (288.5,604.5) -- (288.5,639.5)
+    (384,604.5) -- (384,639.5)
+    (243,620.5) -- (285,620.5);
+\covertext{176.25}{616.9}{СТУДЕНТ гр. №}
+\covertext{261}{617.4}{\covertype{13}{2452}}
+\covertext{451.5}{616.9}{Н.\,А. Телегин}
+\covertext{336.25}{634.1}{подпись, дата}
+\covertext{451.5}{634.1}{инициалы, фамилия}
+\covertext{319}{764.2}{\covertype{17}{Санкт-Петербург 2026}}
+\end{scope}
+\end{tikzpicture}
+\end{titlepage}
+
+\setcounter{page}{1}
+\hypersetup{pageanchor=true}
+\pagestyle{plain}
+\tableofcontents
+\clearpage
+\vspace*{-4.5bp}
+
+\input{specification}
+\input{user-guide}
+\input{architecture}
+
+\section{Заключение}
+
+Разработан личный веб-каталог статей. Пользователь может зарегистрироваться,
+загрузить PDF с библиографическими данными, найти нужную запись, скачать файл,
+изменить описание или удалить статью. Доступ к записям проверяется на сервере
+по владельцу. Поиск, сортировка и разбиение на страницы работают совместно.
+
+Приложение собрано в WAR, архив с тестами формируется отдельно. Работа проверена
+автоматическими тестами и запуском в Tomcat с отдельной демонстрационной базой.
+
+\end{document}

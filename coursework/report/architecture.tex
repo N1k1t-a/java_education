@@ -1,0 +1,326 @@
+\section{Архитектура программы}
+
+\subsection{Общая схема}
+
+«Web-каталог статей» организован по схеме Model--View--Controller.
+Модель предметной области представлена классами \reportcode{Article} и
+\reportcode{User}. Контроллеры Spring MVC принимают HTTP-запросы и передают
+прикладные операции сервисам. JSP-представления формируют HTML из
+полученных данных. Сервисы работают с данными через интерфейсы
+репозиториев, а их JDBC-реализации выполняют SQL-запросы к H2.
+На рисунке~\ref{fig:architecture} показаны компоненты и связи между ними.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  component/.style={draw, rectangle, align=center, rounded corners=1pt,
+      minimum width=3.45cm, minimum height=0.9cm, inner sep=4pt, font=\small},
+  connection/.style={-{Stealth[length=2.2mm]}, thick},
+  exchange/.style={{Stealth[length=2.2mm]}-{Stealth[length=2.2mm]}, thick},
+  edgelabel/.style={font=\footnotesize, fill=white, inner sep=2pt}
+]
+  \node[component] (browser) at (0,0) {Браузер};
+  \node[component] (dispatcher) at (0,-1.62) {Tomcat\\\reportcode{DispatcherServlet}};
+  \node[component] (web) at (0,-3.22) {Контроллеры\\Spring MVC};
+  \node[component] (view) at (-4.65,-3.22) {Представления\\JSP и JSTL};
+  \node[component] (session) at (4.65,-3.22) {Сессия\\\reportcode{HttpSession}};
+  \node[component] (service) at (0,-4.82) {Сервисы\\\reportcode{service}};
+  \node[component] (repository) at (0,-6.42) {Репозитории\\\reportcode{repository}};
+  \node[component] (pdf) at (4.65,-6.42) {Файловое\\хранилище PDF};
+  \node[component] (database) at (0,-8.02) {База данных H2\\\reportcode{users}, \reportcode{articles}};
+
+  \draw[exchange] (browser) -- node[edgelabel,right] {HTTP} (dispatcher);
+  \draw[connection] (dispatcher) -- node[edgelabel,right] {маршрут} (web);
+  \draw[connection] (web) -- node[edgelabel,above] {\reportcode{Model}} (view);
+  \draw[exchange] (web) -- node[edgelabel,above] {\reportcode{userId}} (session);
+  \draw[connection] (web) -- node[edgelabel,right] {вызов} (service);
+  \draw[connection] (service) -- node[edgelabel,right] {операции с записями} (repository);
+  \draw[exchange] (repository) -- node[edgelabel,right] {JDBC} (database);
+  \draw[exchange] (service.east) -| node[edgelabel,pos=0.18,above] {файл} (pdf.north);
+\end{tikzpicture}
+\caption{Архитектура веб-приложения}
+\label{fig:architecture}
+\end{figure}
+
+При развёртывании WAR Spring вызывает \reportcode{WebAppInitializer}.
+Этот класс регистрирует \reportcode{DispatcherServlet} и задаёт кодировку
+UTF-8. Spring выбирает контроллер по методу HTTP и пути. Для страниц контроллер передаёт
+результат в \reportcode{Model} и возвращает имя представления. Настройка
+\reportcode{WebConfig} сопоставляет это имя с JSP в каталоге
+\reportcode{/WEB-INF/views/}. Tomcat выполняет JSP и отправляет браузеру HTML.
+При скачивании контроллер возвращает ответ с содержимым PDF.
+
+\subsection{Подсистема контроллеров}
+
+Регистрация и вход доступны перед открытием каталога. После успешного
+входа контроллер обновляет идентификатор серверной сессии и сохраняет
+в ней \reportcode{userId}. Браузер передаёт идентификатор сеанса в cookie
+\reportcode{JSESSIONID}. Контроллер каталога извлекает \reportcode{userId} из
+сессии. Запрос без входа перенаправляется на форму входа. Выход завершает
+серверную сессию.
+
+Маршруты приведены в таблице~\ref{tab:web-routes}. Пути указаны
+относительно контекста приложения. В запросах к статье параметр
+\reportcode{id} обозначает идентификатор записи. Сервис передаёт
+репозиторию этот идентификатор вместе с идентификатором владельца.
+Карточка, скачивание, редактирование и удаление чужой статьи
+завершаются ответом HTTP 404.
+
+\begin{table}[htbp]
+\centering
+\caption{Маршруты веб-приложения}
+\label{tab:web-routes}
+\small
+\begin{tabularx}{\linewidth}{@{}p{0.35\linewidth}p{0.13\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Адрес & Методы & Назначение \\
+\midrule
+\reportcode{/register} & GET, POST & Открытие формы и регистрация. \\
+\reportcode{/login} & GET, POST & Открытие формы и вход. \\
+\reportcode{/logout} & POST & Завершение сессии. \\
+\reportcode{/articles} & GET & Каталог, поиск, сортировка и переключение страниц. \\
+\reportcode{/articles/new} & GET, POST & Форма и добавление статьи с PDF. \\
+\reportcode{/articles/\{id\}} & GET & Просмотр карточки статьи. \\
+\reportcode{/articles/\{id\}/pdf} & GET & Скачивание прикреплённого PDF. \\
+\reportcode{/articles/\{id\}/edit} & GET, POST & Форма и сохранение библиографических изменений. \\
+\reportcode{/articles/\{id\}/delete} & GET, POST & Страница подтверждения и удаление. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+При открытии каталога репозиторий выбирает строки по \reportcode{owner\_id}.
+Сервис последовательно применяет фильтры, сортировку и разбиение по
+10 записей. Сравнение текстовых полей выполняется без учёта регистра.
+Для поиска по ключевым словам сервис делит строку по запятым и проверяет
+совпадение всех терминов целиком. JSP подставляет текущие фильтры
+и порядок сортировки в адреса соседних страниц.
+
+\subsection{Подсистема хранения данных}
+
+\reportcode{DatabaseConfig} создаёт \reportcode{DataSource} для файловой H2
+и запускает \reportcode{schema.sql} при запуске приложения. База и PDF
+размещаются в домашнем каталоге пользователя, от имени которого запущен
+Tomcat. Состав хранилища приведён в таблице~\ref{tab:data-storage}.
+
+\begin{table}[htbp]
+\centering
+\caption{Состав хранилища данных}
+\label{tab:data-storage}
+\small
+\begin{tabularx}{\linewidth}{@{}p{0.29\linewidth}X@{}}
+\toprule
+Объект & Назначение \\
+\midrule
+Таблица \reportcode{users} &
+Идентификатор пользователя, уникальный логин и пароль. \\
+Таблица \reportcode{articles} &
+Идентификатор статьи и владельца, пять библиографических полей,
+исходное и серверное имена PDF. \\
+\reportcode{catalog.mv.db} &
+Файл базы данных в каталоге \reportcode{article-catalog-data}. \\
+Каталог \reportcode{pdf/} &
+Подкаталог \reportcode{article-catalog-data} для документов под
+уникальными серверными именами. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+При добавлении контроллер принимает поля формы и PDF в составе
+одного запроса \reportcode{multipart/form-data}. Сервис проверяет библиографические поля и
+сигнатуру \reportcode{\%PDF-}, сохраняет файл и передаёт данные
+репозиторию. При сбое вставки сервис пытается удалить созданный файл.
+Для редактирования SQL-запрос обновляет пять библиографических столбцов.
+Имена PDF сохраняются, поэтому ссылка ведёт к прежнему файлу.
+
+При подтверждённом удалении сервис сначала перемещает PDF во временный
+подкаталог \reportcode{.deleting}, а затем удаляет запись из H2. После
+успешного SQL-удаления временный файл удаляется. Если база отклоняет
+операцию, сервис пытается вернуть файл на прежнее место.
+
+\section{Описание основных классов}
+
+Код приложения расположен в пространстве имён \reportcode{guap.articlecatalog}.
+Ниже приведены ключевые публичные сигнатуры.
+
+\subsection{Пакет guap.articlecatalog.model}
+
+\textbf{Класс \reportcode{Article}.}
+Хранит название, авторов, тему, ключевые слова и год публикации.
+При чтении из базы модель дополнительно содержит идентификатор записи
+и два имени PDF. Конструктор с пятью библиографическими параметрами
+используется для данных, полученных из формы.
+
+\begin{itemize}
+  \item \reportcode{long getId()} возвращает идентификатор записи.
+  \item \reportcode{String getTitle()}, \reportcode{String getAuthors()},
+    \reportcode{String getTopic()}, \reportcode{String getKeywords()} и
+    \reportcode{int getPublicationYear()} предоставляют поля статьи.
+  \item \reportcode{String getPdfName()} возвращает исходное имя PDF.
+  \item \reportcode{String getPdfStorageKey()} возвращает серверное имя файла.
+\end{itemize}
+
+\textbf{Класс \reportcode{User}.}
+Представляет учётную запись, прочитанную из H2.
+Методы \reportcode{long getId()}, \reportcode{String getLogin()} и
+\reportcode{String getPassword()} возвращают идентификатор, логин и пароль
+соответственно.
+
+\subsection{Пакет guap.articlecatalog.controller}
+
+\textbf{Класс \reportcode{LoginController}.}
+Показывает форму входа, проверяет учётные данные через \reportcode{UserService}
+и управляет сессией.
+
+\begin{itemize}
+  \item \reportcode{String showLoginForm()} открывает форму входа.
+  \item \reportcode{String login(String login, String password,
+    HttpServletRequest request, Model model)} проверяет данные и
+    ведёт в каталог при успешном входе.
+  \item \reportcode{String logout(HttpServletRequest request)} завершает
+    сессию.
+\end{itemize}
+
+\textbf{Класс \reportcode{RegistrationController}.}
+Метод \reportcode{String showForm()} открывает форму регистрации.
+Метод \reportcode{String register(String login, String password, Model model)}
+передаёт данные сервису и отображает результат.
+
+\textbf{Класс \reportcode{ArticleController}.}
+Принимает запросы к каталогу и карточкам. Передаёт операции сервису
+и выбирает JSP. Идентификатор владельца получает из сессии.
+
+\begin{itemize}
+  \item \reportcode{String list(Long userId, String author, String topic,
+    String keywords, String sort, String page, Model model)} передаёт
+    параметры поиска и отображает страницу каталога.
+  \item \reportcode{String showArticle(Long userId, long articleId,
+    Model model)} открывает карточку.
+  \item \reportcode{String showCreateForm(Long userId)} открывает форму
+    добавления статьи.
+  \item \reportcode{String createArticle(Long userId, String title,
+    String authors, String topic, String keywords, String publicationYear,
+    MultipartFile pdf, Model model) throws IOException} принимает
+    поля формы и загруженный файл.
+  \item \reportcode{String showEditForm(Long userId, long articleId,
+    Model model)} заполняет форму текущими данными.
+  \item \reportcode{String editArticle(Long userId, long articleId,
+    String title, String authors, String topic, String keywords,
+    String publicationYear, Model model)} обрабатывает изменённые
+    библиографические поля.
+  \item \reportcode{String showDeleteConfirmation(Long userId,
+    long articleId, Model model)} показывает страницу подтверждения.
+  \item \reportcode{String deleteArticle(Long userId, long articleId)
+    throws IOException} обрабатывает подтверждённое удаление.
+  \item \reportcode{ResponseEntity<Resource> downloadPdf(Long userId,}\newline
+    \reportcode{long articleId, HttpServletRequest request)} формирует HTTP-ответ
+    для скачивания.
+\end{itemize}
+
+\subsection{Пакет guap.articlecatalog.service}
+
+\textbf{\reportcode{ArticleService} и \reportcode{ArticleServiceImpl}.}
+Интерфейс определяет операции каталога. Реализация выполняет поиск,
+проверяет библиографические данные, согласует операции с записью и
+файлом и вызывает \reportcode{ArticleRepository}.
+
+\begin{itemize}
+  \item \reportcode{List<Article> listArticles(long ownerId)} возвращает
+    личный каталог.
+  \item \reportcode{List<Article> searchArticles(long ownerId, String author,
+    String topic, String keywords)} применяет условия поиска.
+  \item \reportcode{CatalogPage catalogPage(long ownerId, String author,
+    String topic, String keywords, CatalogSort sort, int requestedPage)}
+    формирует отсортированную страницу выдачи.
+  \item \reportcode{Optional<Article> findArticle(long ownerId, long articleId)}
+    ищет статью в каталоге владельца.
+  \item \reportcode{Optional<PdfDownload> findPdf(long ownerId, long articleId)}
+    возвращает исходное имя и путь к доступному файлу.
+  \item \reportcode{void createArticle(long ownerId, Article article,
+    String originalFilename, InputStream pdf) throws IOException}
+    добавляет запись и сохраняет PDF.
+  \item \reportcode{boolean updateArticle(long ownerId, long articleId,
+    Article article)} изменяет библиографические поля статьи.
+  \item \reportcode{boolean deleteArticle(long ownerId, long articleId)
+    throws IOException} удаляет запись и прикреплённый файл.
+\end{itemize}
+
+\textbf{\reportcode{UserService} и \reportcode{UserServiceImpl}.}
+Реализация получает учётные записи через \reportcode{UserRepository}.
+Метод \reportcode{Optional<Long> authenticate(String login, String password)}
+возвращает идентификатор пользователя при совпадении учётных данных.
+Метод \reportcode{RegistrationResult register(String login, String password)}
+проверяет поля и возвращает исход регистрации.
+
+\subsection{Пакет guap.articlecatalog.repository}
+
+\textbf{\reportcode{ArticleRepository} и \reportcode{JdbcArticleRepository}.}
+JDBC-реализация подставляет параметры в \reportcode{PreparedStatement} и
+преобразует строки \reportcode{ResultSet} в модели.
+
+\begin{itemize}
+  \item \reportcode{List<Article> findOwnerId(long ownerId)} выбирает
+    записи владельца.
+  \item \reportcode{Optional<Article> findByIdAndOwnerId(long id, long ownerId)}
+    ищет запись по статье и владельцу.
+  \item \reportcode{void insert(long ownerId, Article article,}\newline
+    \reportcode{String pdfName, String pdfStorageKey)} добавляет статью и сведения о файле.
+  \item \reportcode{boolean update(long ownerId, long articleId,
+    Article article)} обновляет библиографические столбцы.
+  \item \reportcode{boolean delete(long ownerId, long articleId)}
+    удаляет запись владельца.
+\end{itemize}
+
+\textbf{\reportcode{UserRepository} и \reportcode{JdbcUserRepository}.}
+Метод \reportcode{Optional<User> findByLogin(String login)} читает учётную
+запись по логину. Метод \reportcode{boolean insert(String login, String password)}
+добавляет пользователя. При совпадении логина ограничение \reportcode{UNIQUE}
+запрещает вставку и метод возвращает \reportcode{false}.
+
+\subsection{Пакет guap.articlecatalog.config}
+
+\textbf{Класс \reportcode{WebAppInitializer}.}
+Метод \reportcode{void onStartup(ServletContext servletContext)} регистрирует
+диспетчер запросов и включает обработку форм с файлами.
+
+\textbf{Класс \reportcode{WebConfig}.}
+Метод \reportcode{InternalResourceViewResolver viewResolver()} настраивает
+путь к JSP. Метод
+\reportcode{StandardServletMultipartResolver multipartResolver()}
+настраивает получение частей запроса загрузки.
+
+\textbf{Класс \reportcode{DatabaseConfig}.}
+Метод \reportcode{DataSource dataSource() throws IOException, SQLException}
+готовит источник соединений и выполняет скрипт создания таблиц.
+
+\section{Тестирование программы}
+
+Проект собирается Maven. Команда \reportcode{./mvnw clean package} очищает
+результаты предыдущей сборки, компилирует код и выполняет JUnit-тесты.
+Затем Maven формирует WAR приложения и отдельный JAR тестов.
+Перечень проверок приведён в таблице~\ref{tab:tests}.
+
+\begin{table}[htbp]
+\centering
+\caption{Результаты автоматических тестов}
+\label{tab:tests}
+\small
+\begin{tabularx}{\linewidth}{@{}p{0.24\linewidth}p{0.15\linewidth}X@{}}
+\toprule
+Слой & Тестов & Проверяемые сценарии \\
+\midrule
+Модель & 3 & Поля статьи и учётной записи, имена PDF. \\
+Сервисы & 10 & Вход и регистрация, комбинированный поиск, сортировка,
+разбиение на страницы и скачивание PDF владельцем. \\
+Репозитории & 7 & SQL-операции с ограничением по владельцу,
+сохранение имён PDF при изменении, поиск по логину и дубликаты. \\
+\midrule
+Всего & 20 & Все тесты завершились успешно. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Тесты JDBC создают отдельные базы H2 в памяти на основе рабочего
+\reportcode{schema.sql}. Файловые сценарии сервисов используют временные
+каталоги. В браузере проверены регистрация, вход, добавление и
+скачивание PDF, редактирование и удаление, а также комбинированный
+поиск и постраничный вывод.

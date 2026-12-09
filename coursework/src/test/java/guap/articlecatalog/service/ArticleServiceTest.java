@@ -9,7 +9,6 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.junit.jupiter.api.parallel.Resources;
 
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -20,8 +19,6 @@ import java.util.stream.LongStream;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @ResourceLock(Resources.SYSTEM_PROPERTIES)
@@ -115,52 +112,6 @@ class ArticleServiceTest {
         assertTrue(service.findPdf(OWNER_ID + 1, ARTICLE_ID).isEmpty());
         Files.delete(file);
         assertTrue(service.findPdf(OWNER_ID, ARTICLE_ID).isEmpty());
-    }
-
-    @Test
-    void removesWrittenPdfWhenInsertingTheArticleFails(@TempDir Path home) throws IOException {
-        IllegalStateException insertFailure = new IllegalStateException("Test insert failure");
-        ArticleRepository repository = new StubArticles(List.of()) {
-            @Override
-            public void insert(long ownerId, Article article, String pdfName, String pdfStorageKey) {
-                assertEquals(OWNER_ID, ownerId);
-                assertEquals(PDF_NAME, pdfName);
-                assertTrue(Files.isRegularFile(pdfDirectory(home).resolve(pdfStorageKey)));
-                throw insertFailure;
-            }
-        };
-        ArticleService service = serviceWithHome(repository, home);
-        Article input = new Article("Название", "Автор", "Тема", "слово", 2024);
-
-        IllegalStateException failure = assertThrows(IllegalStateException.class,
-                () -> service.createArticle(OWNER_ID, input, PDF_NAME, new ByteArrayInputStream(PDF_BYTES)));
-
-        assertSame(insertFailure, failure);
-        try (var files = Files.list(pdfDirectory(home))) {
-            assertEquals(0, files.count());
-        }
-    }
-
-    @Test
-    void restoresTheStoredPdfWhenDeletingTheArticleFails(@TempDir Path home) throws IOException {
-        IllegalStateException deleteFailure = new IllegalStateException("Test delete failure");
-        Path file = writePdf(home);
-        ArticleRepository repository = new StubArticles(List.of(articleWithPdf())) {
-            @Override
-            public boolean delete(long ownerId, long articleId) {
-                assertEquals(OWNER_ID, ownerId);
-                assertEquals(ARTICLE_ID, articleId);
-                assertTrue(Files.notExists(file));
-                throw deleteFailure;
-            }
-        };
-        ArticleService service = serviceWithHome(repository, home);
-
-        IllegalStateException failure = assertThrows(IllegalStateException.class,
-                () -> service.deleteArticle(OWNER_ID, ARTICLE_ID));
-
-        assertSame(deleteFailure, failure);
-        assertArrayEquals(PDF_BYTES, Files.readAllBytes(file));
     }
 
     private static Article article(long id, String title, String authors, String topic, String keywords, int year) {

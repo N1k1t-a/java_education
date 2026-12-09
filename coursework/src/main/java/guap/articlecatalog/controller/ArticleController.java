@@ -16,13 +16,11 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.SessionAttribute;
-import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -204,12 +202,6 @@ public class ArticleController {
         }
 
         return "redirect:/articles";
-    }
-
-    @ExceptionHandler(MaxUploadSizeExceededException.class)
-    public String uploadTooLarge(Model model) {
-        model.addAttribute("error", "PDF-файл должен быть не больше 10 МиБ");
-        return "article-form";
     }
 
     private Article requireArticle(long userId, long articleId) {

@@ -9,7 +9,6 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.text.Collator;
 import java.util.ArrayList;
@@ -196,8 +195,8 @@ public class ArticleServiceImpl implements ArticleService {
         if (article.getPdfStorageKey() == null) {
             return Optional.empty();
         }
-        Path file = pdfDirectory.resolve(article.getPdfStorageKey()).normalize();
-        if (!pdfDirectory.equals(file.getParent()) || !Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)) {
+        Path file = pdfDirectory.resolve(article.getPdfStorageKey());
+        if (!Files.isRegularFile(file)) {
             return Optional.empty();
         }
         return Optional.of(file);

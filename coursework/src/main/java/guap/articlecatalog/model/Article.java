@@ -15,7 +15,7 @@ public class Article {
     }
 
     public Article(long id, String title, String authors, String topic, String keywords,
-                   int publicationYear, String pdfName, String pdfStorageKey) {
+            int publicationYear, String pdfName, String pdfStorageKey) {
         this.id = id;
         this.title = title;
         this.authors = authors;

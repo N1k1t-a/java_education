@@ -8,10 +8,6 @@ import org.springframework.web.context.support.AnnotationConfigWebApplicationCon
 import org.springframework.web.servlet.DispatcherServlet;
 
 public class WebAppInitializer implements WebApplicationInitializer {
-    private static final long MAX_FILE_SIZE = 10L * 1024 * 1024;
-    private static final long MAX_REQUEST_SIZE = 11L * 1024 * 1024;
-    private static final int FILE_SIZE_THRESHOLD = 64 * 1024;
-
     @Override
     public void onStartup(ServletContext servletContext) {
         servletContext.setRequestCharacterEncoding("UTF-8");
@@ -20,9 +16,7 @@ public class WebAppInitializer implements WebApplicationInitializer {
 
         servlet.setLoadOnStartup(1);
         servlet.addMapping("/");
-        servlet.setMultipartConfig(new MultipartConfigElement(
-                "", MAX_FILE_SIZE, MAX_REQUEST_SIZE, FILE_SIZE_THRESHOLD
-        ));
+        servlet.setMultipartConfig(new MultipartConfigElement(""));
         context.register(WebConfig.class, DatabaseConfig.class);
     }
 }

@@ -1,0 +1,14 @@
+.announcement-heading {
+    color: red;
+    font-size: 18px;
+}
+
+.announcement-text {
+    color: black;
+    white-space: pre-wrap;
+}
+
+.command-link {
+    color: blue;
+    margin-right: 12px;
+}

@@ -1,0 +1,14 @@
+.announcement-heading {
+    color: rgb(128, 1, 1);
+    font-size: 20px;
+}
+
+.announcement-text {
+    color: gray;
+    white-space: pre-wrap;
+}
+
+.command-link {
+    color: purple;
+    margin-right: 12px;
+}
